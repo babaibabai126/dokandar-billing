@@ -35,7 +35,8 @@ export async function DELETE(req: NextRequest, { params }: P) {
       if (!bill) throw new Error("not_found");
       for (const it of bill.items) {
         if (it.productId) {
-          await tx.product.update({
+          // updateMany never throws if the product row is gone
+          await tx.product.updateMany({
             where: { id: it.productId },
             data: { stock: { increment: it.qty } },
           });

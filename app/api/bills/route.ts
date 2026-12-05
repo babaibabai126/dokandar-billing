@@ -118,7 +118,9 @@ export async function POST(req: NextRequest) {
       taxableSum += taxable;
       gstSum += gstAmount;
       return {
-        productId: it.productId ? Number(it.productId) : null,
+        // if the product was deleted while sitting in a saved draft, keep
+        // the bill item as a custom line (productId null) instead of crashing
+        productId: it.productId && productMap.has(Number(it.productId)) ? Number(it.productId) : null,
         nameBn: String(it.nameBn ?? "").trim() || String(it.nameEn ?? "").trim(),
         nameEn: String(it.nameEn ?? "").trim(),
         unit: String(it.unit ?? "pcs"),
@@ -204,7 +206,9 @@ export async function POST(req: NextRequest) {
       });
       for (const l of lines) {
         if (l.productId) {
-          await tx.product.update({
+          // updateMany never throws on a missing row (e.g. the product was
+          // deleted while it sat in a saved draft) — it just skips it
+          await tx.product.updateMany({
             where: { id: l.productId },
             data: { stock: { decrement: l.qty } },
           });
