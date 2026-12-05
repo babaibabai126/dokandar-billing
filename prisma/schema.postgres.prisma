@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id         Int        @id @default(autoincrement())
+  nameBn     String
+  nameEn     String     @default("")
+  unit       String     @default("pcs")
+  price      Float      @default(0)
+  gstRate    Float      @default(0)
+  stock      Float      @default(0)
+  stockAlert Float      @default(5)
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  billItems  BillItem[]
+}
+
+model Bill {
+  id            Int        @id @default(autoincrement())
+  billNo        String     @unique
+  type          String     @default("NON_GST")
+  customerName  String     @default("")
+  customerPhone String     @default("")
+  grossTotal    Float      @default(0)
+  discount      Float      @default(0)
+  taxableTotal  Float      @default(0)
+  cgst          Float      @default(0)
+  sgst          Float      @default(0)
+  total         Float      @default(0)
+  paymentMethod String     @default("cash")
+  paidAmount    Float      @default(0)
+  dueAmount     Float      @default(0)
+  lang          String     @default("bn")
+  createdAt     DateTime   @default(now())
+  items         BillItem[]
+}
+
+model BillItem {
+  id        Int      @id @default(autoincrement())
+  billId    Int
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  nameBn    String
+  nameEn    String   @default("")
+  unit      String   @default("pcs")
+  qty       Float    @default(1)
+  price     Float    @default(0)
+  gstRate   Float    @default(0)
+  taxable   Float    @default(0)
+  gstAmount Float    @default(0)
+  lineTotal Float    @default(0)
+}
+
+model Session {
+  id        String   @id
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Setting {
+  key   String @id
+  value String
+}

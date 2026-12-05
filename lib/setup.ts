@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { hashPin } from "./auth";
+import { hashPassword } from "./auth";
 
 const DEFAULT_SETTINGS: Record<string, string> = {
   shopNameBn: "দোকানদার ভাণ্ডার",
@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   upiId: "",
   footerNoteBn: "ধন্যবাদ! আবার আসবেন",
   footerNoteEn: "Thank you! Please visit again",
-  pinHash: "", // filled below
+  passwordHash: "", // filled below
   priceIncludesGst: "0",
 };
 
@@ -32,8 +32,8 @@ export async function ensureSeed(): Promise<void> {
     const existing = await prisma.setting.findMany();
     const map = new Map(existing.map((s) => [s.key, s.value]));
     const defaults = { ...DEFAULT_SETTINGS };
-    if (!map.has("pinHash")) {
-      defaults.pinHash = hashPin("1234");
+    if (!map.has("passwordHash")) {
+      defaults.passwordHash = hashPassword("bhandar123");
     }
     for (const [key, value] of Object.entries(defaults)) {
       if (!map.has(key)) {
@@ -50,13 +50,13 @@ export async function ensureSeed(): Promise<void> {
   }
 }
 
-/** Read all settings as a plain object (pinHash excluded unless raw) */
+/** Read all settings as a plain object (secret hashes excluded unless raw) */
 export async function getSettings(raw = false): Promise<Record<string, string>> {
   await ensureSeed();
   const rows = await prisma.setting.findMany();
   const out: Record<string, string> = {};
   for (const r of rows) {
-    if (!raw && r.key === "pinHash") continue;
+    if (!raw && (r.key === "passwordHash" || r.key === "pinHash")) continue;
     out[r.key] = r.value;
   }
   return out;
@@ -67,7 +67,7 @@ const SETTING_KEYS = new Set(Object.keys(DEFAULT_SETTINGS));
 /** Whitelisted settings upsert */
 export async function saveSettings(patch: Record<string, unknown>): Promise<void> {
   for (const [key, value] of Object.entries(patch)) {
-    if (!SETTING_KEYS.has(key) || key === "pinHash") continue;
+    if (!SETTING_KEYS.has(key) || key === "passwordHash" || key === "pinHash") continue;
     await prisma.setting.upsert({
       where: { key },
       update: { value: String(value ?? "") },

@@ -4,111 +4,64 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import type { Lang } from "@/lib/i18n";
-import { toBn } from "@/lib/utils";
 
 export default function LoginPage() {
   const router = useRouter();
   const { lang, setLang, t } = useLang();
-  const [pin, setPin] = useState("");
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const [error, setError] = useState(false);
-  const pinRef = useRef("");   // source of truth — survives rapid taps
   const busyRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // already logged in? go home (replace keeps back-button sane)
   useEffect(() => {
+    inputRef.current?.focus();
     fetch("/api/auth/verify")
       .then((r) => (r.ok ? router.replace("/") : null))
       .catch(() => {});
   }, [router]);
 
-  const setBoth = (v: string) => {
-    pinRef.current = v;
-    setPin(v);
-    setError(false);
+  const fail = () => {
+    setError(true);
+    setShake(true);
+    setTimeout(() => setShake(false), 450);
+    setPw("");
   };
 
-  const setBothWithoutClearingError = (v: string) => {
-    pinRef.current = v;
-    setPin(v);
-  };
-
-  const submit = useCallback(
-    async (p: string) => {
-      if (busyRef.current || !/^\d{4}$/.test(p)) return;
-      busyRef.current = true;
-      setBusy(true);
-      try {
-        const res = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin: p }),
-        });
-        if (res.ok) {
-          // keep the session token in localStorage: cookies are blocked inside
-          // embedded preview iframes, so every API call sends this token as a
-          // Bearer header instead (the fetch patch in app/layout.tsx).
-          const data = await res.json().catch(() => null);
-          if (data?.token) {
-            try {
-              localStorage.setItem("bh_token", String(data.token));
-            } catch {}
-          }
-          router.replace("/");
-          return;
+  const submit = useCallback(async () => {
+    if (busyRef.current || pw.length < 4) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pw }),
+      });
+      if (res.ok) {
+        // keep the session token in localStorage: cookies are blocked inside
+        // embedded preview iframes, so every API call sends this token as a
+        // Bearer header instead (the fetch patch in app/layout.tsx).
+        const data = await res.json().catch(() => null);
+        if (data?.token) {
+          try {
+            localStorage.setItem("bh_token", String(data.token));
+          } catch {}
         }
-        setError(true);
-        setShake(true);
-        setTimeout(() => setShake(false), 450);
-        setBothWithoutClearingError("");
-      } catch {
-        setError(true);
-        setShake(true);
-        setTimeout(() => setShake(false), 450);
-        setBothWithoutClearingError("");
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
+        router.replace("/");
+        return;
       }
-    },
-    [router]
-  );
-
-  const press = useCallback(
-    (d: string) => {
-      if (busyRef.current) return;
-      const next = (pinRef.current + d).slice(0, 4);
-      setBoth(next);
-      if (next.length === 4) {
-        void submit(next); // auto-submit on 4th tap
-      }
-    },
-    [submit]
-  );
-
-  const backspace = useCallback(() => {
-    if (busyRef.current) return;
-    setBoth(pinRef.current.slice(0, -1));
-  }, []);
-
-  const clearAll = useCallback(() => {
-    if (busyRef.current) return;
-    setBoth("");
-  }, []);
-
-  // physical keyboard support
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) press(e.key);
-      else if (e.key === "Backspace") backspace();
-      else if (e.key === "Enter") void submit(pinRef.current);
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [press, backspace, submit]);
-
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "<"];
+      fail();
+    } catch {
+      fail();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, [pw, router]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-gradient-to-b from-teal-50 to-slate-100">
@@ -135,51 +88,56 @@ export default function LoginPage() {
           <p className="text-sm text-slate-500 mt-1">{t("tagline")}</p>
         </div>
 
-        <div className={`card p-5 ${shake ? "shake" : ""}`}>
+        <form
+          className={`card p-5 ${shake ? "shake" : ""}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
           <h2 className="text-center font-semibold text-slate-700">{t("loginTitle")}</h2>
           <p className="text-center text-xs text-slate-400 mt-1 mb-4">{t("loginHint")}</p>
 
-          <div className="flex justify-center gap-3 mb-4" aria-label="pin">
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className={`w-4 h-4 rounded-full border-2 ${
-                  pin.length > i ? "bg-teal-600 border-teal-600" : "border-slate-300"
-                }`}
-              />
-            ))}
+          <div className="relative mb-4">
+            <input
+              ref={inputRef}
+              type={show ? "text" : "password"}
+              value={pw}
+              onChange={(e) => {
+                setPw(e.target.value);
+                setError(false);
+              }}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="field pr-16"
+              inputMode="text"
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-2.5 py-1.5"
+            >
+              {show ? t("hidePassword") : t("showPassword")}
+            </button>
           </div>
 
           <button
-            onClick={() => void submit(pinRef.current)}
-            disabled={pin.length !== 4 || busy}
-            className="btn-primary w-full py-3 text-sm mb-4"
+            type="submit"
+            disabled={pw.length < 4 || busy}
+            className="btn-primary w-full py-3 text-sm"
           >
             {busy ? t("loading") : t("login")}
           </button>
 
-          <div className="grid grid-cols-3 gap-3">
-            {keys.map((k) => (
-              <button
-                key={k}
-                onClick={() => {
-                  if (k === "C") clearAll();
-                  else if (k === "<") backspace();
-                  else press(k);
-                }}
-                className="h-14 rounded-xl bg-slate-50 hover:bg-teal-50 active:bg-teal-100 text-xl font-semibold text-slate-700 transition-colors select-none"
-              >
-                {k === "C" ? t("clear") : k === "<" ? "⌫" : lang === "bn" ? toBn(k) : k}
-              </button>
-            ))}
-          </div>
-
           {error && (
-            <p className="text-center text-red-500 text-sm mt-4 font-medium">{t("wrongPin")}</p>
+            <p className="text-center text-red-500 text-sm mt-4 font-medium">{t("wrongPassword")}</p>
           )}
-        </div>
+        </form>
 
-        <p className="text-center text-xs text-slate-400 mt-4">{t("pinNote")}</p>
+        <p className="text-center text-xs text-slate-400 mt-4">{t("passwordNote")}</p>
       </div>
     </div>
   );

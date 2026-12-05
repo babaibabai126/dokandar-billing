@@ -12,10 +12,11 @@ export default function SettingsPage() {
   const [s, setS] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const [oldPin, setOldPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [newPin2, setNewPin2] = useState("");
-  const [pinMsg, setPinMsg] = useState("");
+  const [oldPw, setOldPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [showPw, setShowPw] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings")
@@ -45,29 +46,37 @@ export default function SettingsPage() {
     }
   };
 
-  const changePin = async () => {
-    setPinMsg("");
-    if (!/^\d{4}$/.test(newPin)) {
-      setPinMsg(t("pinInvalid"));
+  const changePassword = async () => {
+    setPwMsg("");
+    if (newPw.length < 4) {
+      setPwMsg(t("passwordInvalid"));
       return;
     }
-    if (newPin !== newPin2) {
-      setPinMsg(t("pinMismatch"));
+    if (newPw !== newPw2) {
+      setPwMsg(t("passwordMismatch"));
       return;
     }
-    const res = await fetch("/api/auth/pin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ oldPin, newPin }),
-    });
-    const d = await res.json();
-    if (d.ok) {
-      setPinMsg(t("pinChanged"));
-      setOldPin("");
-      setNewPin("");
-      setNewPin2("");
-    } else {
-      setPinMsg(t("wrongPin"));
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldPassword: oldPw, newPassword: newPw }),
+      });
+      const d = await res.json();
+      if (d.ok) {
+        setPwMsg(t("passwordChanged"));
+        setOldPw("");
+        setNewPw("");
+        setNewPw2("");
+      } else if (d.error === "wrong_old") {
+        setPwMsg(t("wrongPassword"));
+      } else if (d.error === "invalid_password") {
+        setPwMsg(t("passwordInvalid"));
+      } else {
+        setPwMsg(t("errorGeneric"));
+      }
+    } catch {
+      setPwMsg(t("errorGeneric"));
     }
   };
 
@@ -147,16 +156,46 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      {/* change pin */}
+      {/* change password */}
       <div className="card p-4 space-y-3">
         <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
-          <Icon d={ICONS.gear} size={18} className="text-teal-600" /> {t("changePinTitle")}
+          <Icon d={ICONS.gear} size={18} className="text-teal-600" /> {t("changePasswordTitle")}
         </p>
-        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("oldPin")} value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, ""))} />
-        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("newPin")} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} />
-        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("confirmNewPin")} value={newPin2} onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, ""))} />
-        {pinMsg && <p className="text-sm font-semibold text-teal-600">{pinMsg}</p>}
-        <button onClick={changePin} className="btn-primary w-full py-3 text-sm">
+        <input
+          className="field"
+          type={showPw ? "text" : "password"}
+          autoComplete="current-password"
+          placeholder={t("oldPassword")}
+          value={oldPw}
+          onChange={(e) => setOldPw(e.target.value)}
+        />
+        <input
+          className="field"
+          type={showPw ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder={t("newPassword")}
+          value={newPw}
+          onChange={(e) => setNewPw(e.target.value)}
+        />
+        <input
+          className="field"
+          type={showPw ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder={t("confirmNewPassword")}
+          value={newPw2}
+          onChange={(e) => setNewPw2(e.target.value)}
+        />
+        <label className="flex items-center gap-2 text-xs font-semibold text-slate-500 select-none">
+          <input
+            type="checkbox"
+            className="w-4 h-4 accent-teal-600"
+            checked={showPw}
+            onChange={(e) => setShowPw(e.target.checked)}
+          />
+          {showPw ? t("hidePassword") : t("showPassword")}
+        </label>
+        {pwMsg && <p className="text-sm font-semibold text-teal-600">{pwMsg}</p>}
+        <button onClick={changePassword} className="btn-primary w-full py-3 text-sm">
           {t("save")}
         </button>
       </div>

@@ -5,8 +5,8 @@ import { prisma } from "./db";
 export const SESSION_COOKIE = "bh_session";
 const SESSION_DAYS = 30;
 
-export function hashPin(pin: string): string {
-  return crypto.createHash("sha256").update("bhandar::" + pin).digest("hex");
+export function hashPassword(password: string): string {
+  return crypto.createHash("sha256").update("bhandar::pw::" + password).digest("hex");
 }
 
 export async function createSession(): Promise<{ id: string; expiresAt: Date }> {
