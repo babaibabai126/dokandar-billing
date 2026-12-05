@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLang } from "@/components/LangProvider";
+import { Icon, ICONS } from "@/components/icons";
+import type { Lang } from "@/lib/i18n";
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const { lang, setLang, t } = useLang();
+  const [s, setS] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [oldPin, setOldPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [newPin2, setNewPin2] = useState("");
+  const [pinMsg, setPinMsg] = useState("");
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((d) => d.ok && setS(d.settings))
+      .catch(() => {});
+  }, []);
+
+  const save = async () => {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s),
+      });
+      const d = await res.json();
+      if (d.ok) {
+        setS(d.settings);
+        setMsg(t("settingsSaved"));
+      } else setMsg(t("errorGeneric"));
+    } catch {
+      setMsg(t("errorGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changePin = async () => {
+    setPinMsg("");
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinMsg(t("pinInvalid"));
+      return;
+    }
+    if (newPin !== newPin2) {
+      setPinMsg(t("pinMismatch"));
+      return;
+    }
+    const res = await fetch("/api/auth/pin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oldPin, newPin }),
+    });
+    const d = await res.json();
+    if (d.ok) {
+      setPinMsg(t("pinChanged"));
+      setOldPin("");
+      setNewPin("");
+      setNewPin2("");
+    } else {
+      setPinMsg(t("wrongPin"));
+    }
+  };
+
+  const field = (key: string, label: string, opts?: { area?: boolean; tel?: boolean }) => (
+    <div>
+      <label className="text-[11px] font-semibold text-slate-400">{label}</label>
+      {opts?.area ? (
+        <textarea
+          className="field mt-1"
+          rows={2}
+          value={s[key] ?? ""}
+          onChange={(e) => setS({ ...s, [key]: e.target.value })}
+        />
+      ) : (
+        <input
+          className="field mt-1"
+          inputMode={opts?.tel ? "tel" : undefined}
+          value={s[key] ?? ""}
+          onChange={(e) => setS({ ...s, [key]: e.target.value })}
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* language */}
+      <div className="card p-4">
+        <p className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+          <Icon d={ICONS.globe} size={18} className="text-teal-600" /> {t("language")}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {(["bn", "en"] as Lang[]).map((l) => (
+            <button
+              key={l}
+              onClick={() => setLang(l)}
+              className={`py-3 rounded-xl font-bold text-sm border-2 ${
+                lang === l ? "border-teal-600 bg-teal-50 text-teal-700" : "border-slate-200 text-slate-500"
+              }`}
+            >
+              {l === "bn" ? "বাংলা (ডিফল্ট)" : "English"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* shop info */}
+      <div className="card p-4 space-y-3">
+        <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
+          <Icon d={ICONS.receipt} size={18} className="text-teal-600" /> {t("shopInfo")}
+        </p>
+        {field("shopNameBn", t("shopNameBn"))}
+        {field("shopNameEn", t("shopNameEn"))}
+        {field("address", t("address"), { area: true })}
+        {field("phone", t("phoneNo"), { tel: true })}
+        {field("gstin", t("gstinNo"))}
+        {field("upiId", t("upiIdField"))}
+        {field("footerNoteBn", t("footerNoteBn"))}
+        {field("footerNoteEn", t("footerNoteEn"))}
+
+        <label className="flex items-start gap-3 pt-1">
+          <input
+            type="checkbox"
+            className="mt-1 w-5 h-5 accent-teal-600"
+            checked={s.priceIncludesGst === "1"}
+            onChange={(e) => setS({ ...s, priceIncludesGst: e.target.checked ? "1" : "0" })}
+          />
+          <span>
+            <span className="text-sm font-semibold text-slate-700 block">{t("priceIncludesGst")}</span>
+            <span className="text-xs text-slate-400">{t("priceIncludesGstHint")}</span>
+          </span>
+        </label>
+
+        {msg && <p className="text-sm font-semibold text-teal-600">{msg}</p>}
+        <button onClick={save} disabled={busy} className="btn-primary w-full py-3 text-sm">
+          {busy ? t("loading") : t("save")}
+        </button>
+      </div>
+
+      {/* change pin */}
+      <div className="card p-4 space-y-3">
+        <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
+          <Icon d={ICONS.gear} size={18} className="text-teal-600" /> {t("changePinTitle")}
+        </p>
+        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("oldPin")} value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, ""))} />
+        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("newPin")} value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} />
+        <input className="field" inputMode="numeric" maxLength={4} placeholder={t("confirmNewPin")} value={newPin2} onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, ""))} />
+        {pinMsg && <p className="text-sm font-semibold text-teal-600">{pinMsg}</p>}
+        <button onClick={changePin} className="btn-primary w-full py-3 text-sm">
+          {t("save")}
+        </button>
+      </div>
+
+      {/* about */}
+      <div className="card p-4">
+        <p className="text-sm font-bold text-slate-700">{t("appInfo")}</p>
+        <p className="text-xs text-slate-400 mt-1">{t("appVersion")}</p>
+        <p className="text-xs text-slate-400 mt-1">{t("appName")} • {t("tagline")}</p>
+      </div>
+    </div>
+  );
+}
