@@ -51,42 +51,44 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path + "/");
 
-  const navItems = [
+  const tabs = [
     { href: "/", label: t("home"), icon: ICONS.home },
     { href: "/bills", label: t("bills"), icon: ICONS.receipt },
-  ];
-  const navItems2 = [
+    { href: "/dues", label: t("dues"), icon: ICONS.book },
     { href: "/inventory", label: t("inventory"), icon: ICONS.box },
+  ];
+  const navLinks = [
+    ...tabs.slice(0, 2),
+    { href: "/bill/new", label: t("newBill"), icon: ICONS.cart },
+    ...tabs.slice(2),
     { href: "/settings", label: t("settings"), icon: ICONS.gear },
   ];
 
   return (
     <div className="min-h-screen">
       {/* top bar */}
-      <header className="no-print sticky top-0 z-40 bg-teal-600 text-white shadow-md">
+      <header className="no-print sticky top-0 z-40 header-festive text-white shadow-lg shadow-rose-900/20">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2 font-bold">
-            <span className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-maroon flex items-center justify-center text-base font-extrabold shadow-inner text-[#7a1426]">
               দ্ব
             </span>
-            <span className="truncate max-w-[40vw] md:max-w-none">{t("appName")}</span>
+            <span className="truncate max-w-[38vw] md:max-w-none">{t("appName")}</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1 ml-6">
-            {[...navItems, { href: "/bill/new", label: t("newBill"), icon: ICONS.cart }, ...navItems2].map(
-              (it) => (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${
-                    isActive(it.href) ? "bg-white/20" : "hover:bg-white/10"
-                  }`}
-                >
-                  <Icon d={it.icon} size={16} />
-                  {it.label}
-                </Link>
-              )
-            )}
+            {navLinks.map((it) => (
+              <Link
+                key={it.href}
+                href={it.href}
+                className={`px-3 py-1.5 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${
+                  isActive(it.href) ? "bg-white/25" : "hover:bg-white/10"
+                }`}
+              >
+                <Icon d={it.icon} size={16} />
+                {it.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -96,7 +98,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   key={l}
                   onClick={() => setLang(l)}
                   className={`px-2.5 py-1 rounded-full ${
-                    lang === l ? "bg-white text-teal-700" : "text-white/80"
+                    lang === l ? "bg-white text-[#9e1b32]" : "text-white/80"
                   }`}
                 >
                   {l === "bn" ? "বাংলা" : "EN"}
@@ -119,42 +121,44 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       </main>
 
       {/* bottom nav (mobile) */}
-      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+      <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-orange-100 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(122,20,38,0.06)]">
         <div className="grid grid-cols-5 h-16 items-center">
-          {[navItems[0], navItems[1]].map((it) => (
+          {tabs.slice(0, 2).map((it) => (
             <Link
               key={it.href}
               href={it.href}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                isActive(it.href) ? "text-teal-600" : "text-slate-400"
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                isActive(it.href) ? "nav-on" : "text-slate-400"
               }`}
             >
               <Icon d={it.icon} size={22} />
               {it.label}
+              <span className="nav-dot" />
             </Link>
           ))}
 
           <Link
             href="/bill/new"
-            className="flex flex-col items-center -mt-7"
+            className="flex flex-col items-center -mt-8"
             aria-label={t("newBill")}
           >
-            <span className="w-14 h-14 rounded-full bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 border-4 border-white">
+            <span className="w-14 h-14 rounded-full bg-gradient-to-br from-[#a91d35] to-[#7a1426] text-white flex items-center justify-center shadow-lg shadow-rose-900/40 border-4 border-white">
               <Icon d={ICONS.plus} size={26} />
             </span>
-            <span className="text-[11px] font-bold text-teal-600 mt-0.5">{t("newBill")}</span>
+            <span className="text-[11px] font-extrabold text-[#9e1b32] mt-0.5">{t("newBill")}</span>
           </Link>
 
-          {navItems2.map((it) => (
+          {tabs.slice(2).map((it) => (
             <Link
               key={it.href}
               href={it.href}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                isActive(it.href) ? "text-teal-600" : "text-slate-400"
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                isActive(it.href) ? "nav-on" : "text-slate-400"
               }`}
             >
               <Icon d={it.icon} size={22} />
               {it.label}
+              <span className="nav-dot" />
             </Link>
           ))}
         </div>

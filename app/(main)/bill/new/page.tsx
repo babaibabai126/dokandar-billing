@@ -10,6 +10,7 @@ type Product = {
   id: number;
   nameBn: string;
   nameEn: string;
+  image: string;
   unit: string;
   price: number;
   gstRate: number;
@@ -19,6 +20,7 @@ type Product = {
 type Line = {
   key: string;
   productId: number | null;
+  image: string;
   nameBn: string;
   nameEn: string;
   unit: string;
@@ -63,7 +65,6 @@ export default function NewBillPage() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [q, setQ] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [cBn, setCBn] = useState("");
   const [cEn, setCEn] = useState("");
@@ -74,7 +75,6 @@ export default function NewBillPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "err" | "ok"; text: string } | null>(null);
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const searchRef = useRef<HTMLDivElement>(null);
 
   // load products + settings + draft
   useEffect(() => {
@@ -113,16 +113,14 @@ export default function NewBillPage() {
 
   const priceIncludesGst = settings.priceIncludesGst === "1";
 
-  const filtered = useMemo(() => {
+  const shownProducts = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return [];
-    return products
-      .filter(
-        (p) =>
-          p.nameBn.toLowerCase().includes(s) ||
-          (p.nameEn || "").toLowerCase().includes(s)
-      )
-      .slice(0, 8);
+    if (!s) return products;
+    return products.filter(
+      (p) =>
+        p.nameBn.toLowerCase().includes(s) ||
+        (p.nameEn || "").toLowerCase().includes(s)
+    );
   }, [q, products]);
 
   // summary math (mirrors server)
@@ -178,6 +176,7 @@ export default function NewBillPage() {
         {
           key: nextKey(),
           productId: p.id,
+          image: p.image || "",
           nameBn: p.nameBn,
           nameEn: p.nameEn,
           unit: p.unit,
@@ -188,8 +187,6 @@ export default function NewBillPage() {
         },
       ];
     });
-    setQ("");
-    setSearchOpen(false);
     setMsg(null);
   };
 
@@ -201,6 +198,7 @@ export default function NewBillPage() {
       {
         key: nextKey(),
         productId: null,
+        image: "",
         nameBn: cBn.trim() || cEn.trim(),
         nameEn: cEn.trim(),
         unit: "pcs",
@@ -282,17 +280,6 @@ export default function NewBillPage() {
     }
   };
 
-  // close dropdown on outside click
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setSearchOpen(false);
-      }
-    };
-    document.addEventListener("click", h);
-    return () => document.removeEventListener("click", h);
-  }, []);
-
   const lineTotal = (l: Line) => {
     const rate = type === "GST" ? l.gstRate : 0;
     const g = r2(l.qty * l.price);
@@ -300,124 +287,175 @@ export default function NewBillPage() {
     return g;
   };
 
+  const quickDisc = (pct: number) => {
+    if (pct === 0) {
+      setDiscount(0);
+      return;
+    }
+    setDiscount(r2((sums.gross * pct) / 100));
+  };
+
+  const thumb = (p: { image: string; nameBn: string }, cls: string) =>
+    p.image ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={p.image} alt="" className={`${cls} object-cover rounded-lg bg-orange-50`} />
+    ) : (
+      <div className={`${cls} pt-avatar rounded-lg text-sm`}>{(p.nameBn || "?").slice(0, 1)}</div>
+    );
+
   return (
     <div className="space-y-4">
       {/* bill type */}
       <div className="card p-1.5 grid grid-cols-2 gap-1.5">
         <button
           onClick={() => changeType("GST")}
-          className={`py-3 rounded-xl font-bold text-sm transition-colors ${
-            type === "GST" ? "bg-teal-600 text-white shadow" : "text-slate-500 hover:bg-slate-50"
+          className={`py-3 rounded-xl font-extrabold text-sm transition-colors ${
+            type === "GST"
+              ? "bg-gradient-to-br from-[#a91d35] to-[#7a1426] text-white shadow-md shadow-rose-900/20"
+              : "text-slate-500 hover:bg-slate-50"
           }`}
         >
           {t("gstBill")}
         </button>
         <button
           onClick={() => changeType("NON_GST")}
-          className={`py-3 rounded-xl font-bold text-sm transition-colors ${
-            type === "NON_GST" ? "bg-teal-600 text-white shadow" : "text-slate-500 hover:bg-slate-50"
+          className={`py-3 rounded-xl font-extrabold text-sm transition-colors ${
+            type === "NON_GST"
+              ? "bg-gradient-to-br from-[#a91d35] to-[#7a1426] text-white shadow-md shadow-rose-900/20"
+              : "text-slate-500 hover:bg-slate-50"
           }`}
         >
           {t("nonGstBill")}
         </button>
       </div>
 
-      {/* search + quick add */}
-      <div className="card p-3 space-y-3" ref={searchRef}>
-        <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-            <Icon d={ICONS.search} size={18} />
-          </span>
-          <input
-            className="field pl-10"
-            placeholder={t("searchProduct")}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setSearchOpen(true);
-            }}
-            onFocus={() => setSearchOpen(true)}
-          />
-          {searchOpen && (q.trim() ? filtered.length > 0 : products.length > 0) && (
-            <div className="absolute z-20 inset-x-0 top-full mt-1 card p-1.5 max-h-64 overflow-y-auto shadow-xl">
-              {(q.trim() ? filtered : products.slice(0, 8)).map((p) => (
+      {/* search */}
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10">
+          <Icon d={ICONS.search} size={18} />
+        </span>
+        <input
+          className="field pl-10"
+          placeholder={t("searchProduct")}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {q && (
+          <button
+            onClick={() => setQ("")}
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600"
+          >
+            <Icon d={ICONS.x} size={16} />
+          </button>
+        )}
+      </div>
+
+      {/* product grid with images */}
+      <div>
+        <p className="text-xs font-bold text-slate-400 mb-2 px-1">
+          {t("allItems")} — {num(shownProducts.length, lang)}
+        </p>
+        {shownProducts.length === 0 ? (
+          <div className="card py-8 text-center text-sm text-slate-400">{t("noProductFound")}</div>
+        ) : (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+            {shownProducts.map((p) => {
+              const out = p.stock <= 0;
+              return (
                 <button
                   key={p.id}
                   onClick={() => addProduct(p)}
-                  className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-teal-50 flex items-center gap-2"
+                  disabled={out}
+                  className={`card !rounded-xl p-2 text-left relative active:scale-95 transition-transform ${
+                    out ? "opacity-45" : "hover:shadow-md"
+                  }`}
                 >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-slate-700 truncate">
-                      {lang === "bn" ? p.nameBn : p.nameEn || p.nameBn}
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      {money(p.price, lang)}/{unitLabel(p.unit, lang)} • {t("stockQty")}{" "}
-                      {num(p.stock, lang)}
-                    </p>
+                  <div className="relative">
+                    {thumb(p, "pt-img aspect-square")}
+                    {out && (
+                      <span className="absolute inset-x-1 bottom-1 bg-slate-700/80 text-white text-[9px] font-bold rounded py-0.5 text-center">
+                        {t("outOfStockHint")}
+                      </span>
+                    )}
+                    {!out && p.stock <= p.stockAlert && (
+                      <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white" />
+                    )}
                   </div>
-                  <span className="ml-auto text-teal-600">
-                    <Icon d={ICONS.plus} size={18} />
-                  </span>
+                  <p className="font-bold text-[12px] text-slate-800 mt-1.5 truncate">
+                    {lang === "bn" ? p.nameBn : p.nameEn || p.nameBn}
+                  </p>
+                  <p className="text-[11px] font-extrabold text-[#9e1b32]">
+                    {money(p.price, lang)}
+                    <span className="text-slate-400 font-semibold">
+                      /{unitLabel(p.unit, lang)}
+                    </span>
+                  </p>
                 </button>
-              ))}
-              {q.trim() && filtered.length === 0 && (
-                <p className="text-sm text-slate-400 text-center py-3">{t("noProductFound")}</p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {!customOpen ? (
-          <button
-            onClick={() => setCustomOpen(true)}
-            className="text-sm font-semibold text-teal-600 flex items-center gap-1"
-          >
-            <Icon d={ICONS.plus} size={16} /> {t("addCustomItem")}
-          </button>
-        ) : (
-          <div className="border border-dashed border-teal-300 rounded-xl p-3 space-y-2 bg-teal-50/50">
-            <div className="grid grid-cols-2 gap-2">
-              <input className="field" placeholder={t("itemNameBn")} value={cBn} onChange={(e) => setCBn(e.target.value)} />
-              <input className="field" placeholder={t("itemNameEn")} value={cEn} onChange={(e) => setCEn(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="text-[11px] text-slate-400 font-semibold">{t("qty")}</label>
-                <input className="field" type="number" inputMode="decimal" min={0} value={cQty} onChange={(e) => setCQty(Number(e.target.value))} />
-              </div>
-              <div>
-                <label className="text-[11px] text-slate-400 font-semibold">{t("price")}</label>
-                <input className="field" type="number" inputMode="decimal" min={0} value={cPrice} onChange={(e) => setCPrice(Number(e.target.value))} />
-              </div>
-              {type === "GST" && (
-                <div>
-                  <label className="text-[11px] text-slate-400 font-semibold">{t("gstPercent")}</label>
-                  <select className="field" value={cGst} onChange={(e) => setCGst(Number(e.target.value))}>
-                    {GST_RATES.map((r) => (
-                      <option key={r} value={r}>{num(r, lang)}%</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <button onClick={addCustom} className="btn-primary px-4 py-2 text-sm flex-1">{t("add")}</button>
-              <button onClick={() => setCustomOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 bg-slate-100 rounded-xl">{t("cancel")}</button>
-            </div>
+              );
+            })}
           </div>
         )}
       </div>
 
+      {/* custom item */}
+      {!customOpen ? (
+        <button
+          onClick={() => setCustomOpen(true)}
+          className="text-sm font-bold text-[#9e1b32] flex items-center gap-1 px-1"
+        >
+          <Icon d={ICONS.plus} size={16} /> {t("addCustomItem")}
+        </button>
+      ) : (
+        <div className="border border-dashed border-rose-300 rounded-xl p-3 space-y-2 bg-rose-50/40">
+          <div className="grid grid-cols-2 gap-2">
+            <input className="field" placeholder={t("itemNameBn")} value={cBn} onChange={(e) => setCBn(e.target.value)} />
+            <input className="field" placeholder={t("itemNameEn")} value={cEn} onChange={(e) => setCEn(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-[11px] text-slate-400 font-semibold">{t("qty")}</label>
+              <input className="field" type="number" inputMode="decimal" min={0} value={cQty} onChange={(e) => setCQty(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-400 font-semibold">{t("price")}</label>
+              <input className="field" type="number" inputMode="decimal" min={0} value={cPrice} onChange={(e) => setCPrice(Number(e.target.value))} />
+            </div>
+            {type === "GST" && (
+              <div>
+                <label className="text-[11px] text-slate-400 font-semibold">{t("gstPercent")}</label>
+                <select className="field" value={cGst} onChange={(e) => setCGst(Number(e.target.value))}>
+                  {GST_RATES.map((r) => (
+                    <option key={r} value={r}>{num(r, lang)}%</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button onClick={addCustom} className="btn-primary px-4 py-2 text-sm flex-1">{t("add")}</button>
+            <button onClick={() => setCustomOpen(false)} className="px-4 py-2 text-sm font-bold text-slate-500 bg-slate-100 rounded-xl">{t("cancel")}</button>
+          </div>
+        </div>
+      )}
+
       {/* cart */}
       <div className="card overflow-hidden">
-        <div className="px-3 py-2.5 bg-slate-50 flex items-center justify-between">
-          <p className="text-sm font-bold text-slate-600">
-            {t("bills")} ({num(lines.length, lang)})
+        <div className="px-3 py-2.5 bg-gradient-to-r from-rose-50 to-amber-50 flex items-center justify-between">
+          <p className="text-sm font-extrabold text-[#7a1426] flex items-center gap-1.5">
+            <Icon d={ICONS.cart} size={16} /> {t("bills")} ({num(lines.length, lang)})
           </p>
+          {lines.length > 0 && (
+            <button
+              onClick={() => setLines([])}
+              className="text-xs font-bold text-rose-500 hover:underline"
+            >
+              {t("clear")}
+            </button>
+          )}
         </div>
         {lines.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="text-slate-400 font-semibold">{t("cartEmpty")}</p>
+            <p className="text-slate-400 font-bold">{t("cartEmpty")}</p>
             <p className="text-xs text-slate-400 mt-1">{t("cartEmptyHint")}</p>
           </div>
         ) : (
@@ -426,9 +464,10 @@ export default function NewBillPage() {
               const over = l.stock !== null && l.qty > (l.stock ?? 0);
               return (
                 <div key={l.key} className="p-3 space-y-2">
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-2.5">
+                    {thumb(l, "w-11 h-11 shrink-0")}
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-sm text-slate-800 truncate">
+                      <p className="font-bold text-sm text-slate-800 truncate">
                         {lang === "bn" ? l.nameBn : l.nameEn || l.nameBn}
                       </p>
                       <p className="text-[11px] text-slate-400 truncate">
@@ -452,7 +491,7 @@ export default function NewBillPage() {
                     <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden">
                       <button onClick={() => updateLine(l.key, { qty: Math.max(0.01, r2(l.qty - 1)) })} className="px-2.5 py-1.5 hover:bg-slate-50 text-slate-600"><Icon d={ICONS.minus} size={14} /></button>
                       <input
-                        className="w-12 text-center text-sm font-semibold py-1.5 outline-none"
+                        className="w-12 text-center text-sm font-bold py-1.5 outline-none"
                         type="number"
                         inputMode="decimal"
                         min={0}
@@ -465,7 +504,7 @@ export default function NewBillPage() {
                     <div className="flex items-center gap-1">
                       <span className="text-[11px] text-slate-400 font-semibold">{t("price")}</span>
                       <input
-                        className="w-20 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-semibold outline-none focus:border-teal-500"
+                        className="w-20 border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-bold outline-none focus:border-[#9e1b32]"
                         type="number"
                         inputMode="decimal"
                         min={0}
@@ -475,7 +514,7 @@ export default function NewBillPage() {
                     </div>
                     {type === "GST" && (
                       <select
-                        className="border border-slate-200 rounded-lg px-1.5 py-1.5 text-sm font-semibold outline-none focus:border-teal-500"
+                        className="border border-slate-200 rounded-lg px-1.5 py-1.5 text-sm font-bold outline-none focus:border-[#9e1b32]"
                         value={l.gstRate}
                         onChange={(e) => updateLine(l.key, { gstRate: Number(e.target.value) })}
                       >
@@ -484,7 +523,7 @@ export default function NewBillPage() {
                         ))}
                       </select>
                     )}
-                    <span className="ml-auto font-bold text-sm text-teal-700">{money(lineTotal(l), lang)}</span>
+                    <span className="ml-auto font-extrabold text-sm text-[#9e1b32]">{money(lineTotal(l), lang)}</span>
                   </div>
                 </div>
               );
@@ -497,7 +536,7 @@ export default function NewBillPage() {
       <div className="card p-3">
         <button
           onClick={() => setCustOpen((v) => !v)}
-          className="w-full flex items-center justify-between text-sm font-semibold text-slate-600"
+          className="w-full flex items-center justify-between text-sm font-bold text-slate-600"
         >
           <span className="flex items-center gap-2">
             <Icon d={ICONS.user} size={18} className="text-slate-400" /> {t("customerSection")}
@@ -523,7 +562,7 @@ export default function NewBillPage() {
                 onClick={() => setPaymentMethod(p.key)}
                 className={`flex flex-col items-center gap-1 py-2.5 rounded-xl border-2 text-[11px] font-bold transition-colors ${
                   paymentMethod === p.key
-                    ? "border-teal-600 bg-teal-50 text-teal-700"
+                    ? "border-[#9e1b32] bg-rose-50 text-[#9e1b32]"
                     : "border-slate-200 text-slate-500"
                 }`}
               >
@@ -550,7 +589,24 @@ export default function NewBillPage() {
         )}
 
         <div>
-          <label className="text-[11px] font-semibold text-slate-400">{t("discount")}</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-[11px] font-semibold text-slate-400">{t("discount")}</label>
+            <div className="flex gap-1">
+              {[0, 5, 10].map((pct) => (
+                <button
+                  key={pct}
+                  onClick={() => quickDisc(pct)}
+                  className={`text-[11px] font-bold px-2 py-1 rounded-lg border ${
+                    pct === 0 && discount === 0
+                      ? "border-[#9e1b32] bg-rose-50 text-[#9e1b32]"
+                      : "border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {pct === 0 ? "✕" : `${num(pct, lang)}%`}
+                </button>
+              ))}
+            </div>
+          </div>
           <input className="field" type="number" inputMode="decimal" min={0} value={discount} onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))} />
         </div>
 
@@ -582,13 +638,13 @@ export default function NewBillPage() {
             </>
           )}
           <div className="flex justify-between items-center border-t border-slate-200 pt-2">
-            <span className="font-bold text-slate-800">{t("grandTotal")}</span>
-            <span className="font-bold text-2xl text-teal-700">{money(sums.total, lang)}</span>
+            <span className="font-extrabold text-slate-800">{t("grandTotal")}</span>
+            <span className="font-extrabold text-2xl text-[#9e1b32]">{money(sums.total, lang)}</span>
           </div>
         </div>
 
         {msg && (
-          <p className={`text-sm font-semibold text-center ${msg.kind === "err" ? "text-rose-600" : "text-teal-600"}`}>
+          <p className={`text-sm font-bold text-center ${msg.kind === "err" ? "text-rose-600" : "text-emerald-600"}`}>
             {msg.text}
           </p>
         )}
@@ -610,7 +666,7 @@ export default function NewBillPage() {
           <button
             onClick={() => save(false)}
             disabled={busy || lines.length === 0}
-            className="flex-1 py-3.5 text-sm font-bold rounded-xl border-2 border-teal-600 text-teal-700 disabled:opacity-50"
+            className="btn-ghost flex-1 py-3.5 text-sm disabled:opacity-50"
           >
             {t("saveOnly")}
           </button>

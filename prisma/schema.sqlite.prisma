@@ -11,6 +11,7 @@ model Product {
   id         Int        @id @default(autoincrement())
   nameBn     String
   nameEn     String     @default("")
+  image      String     @default("")
   unit       String     @default("pcs")
   price      Float      @default(0)
   gstRate    Float      @default(0)

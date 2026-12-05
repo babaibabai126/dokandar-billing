@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       data: {
         nameBn: nameBn || nameEn,
         nameEn,
+        image: String(b?.image ?? ""),
         unit: String(b?.unit ?? "pcs"),
         price,
         gstRate: Number(b?.gstRate ?? 0) || 0,

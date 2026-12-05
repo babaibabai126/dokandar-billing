@@ -157,7 +157,33 @@ const bn = {
   logoutConfirm: "লগআউট করবেন?",
   settingsSaved: "সেটিংস সংরক্ষিত হয়েছে",
   appInfo: "অ্যাপ সম্পর্কে",
-  appVersion: "ভার্সন ১.০ • বাংলা + English • GST ও Non-GST",
+  appVersion: "ভার্সন ২.০ • ছবি সহ স্টক • বাকির খাতা • ড্যাশবোর্ড",
+  // dues book (v2)
+  dues: "বাকির খাতা",
+  duesTitle: "বাকির খাতা",
+  collectPayment: "টাকা জমা নিন",
+  collected: "টাকা জমা হয়েছে ✓",
+  settleAmount: "জমার পরিমাণ (₹)",
+  settleFull: "পুরো বাকি",
+  settleHalf: "অর্ধেক",
+  noDues: "কোনো বাকি নেই — সব বিল পরিশোধিত!",
+  dueBillsCount: "টি বাকি বিল",
+  newStockTotal: "নতুন স্টক",
+  // dashboard v2
+  weekSales: "শেষ ৭ দিনের বিক্রি",
+  topItems: "বেশি বিক্রি (এই মাসে)",
+  monthBillCount: "এই মাসের বিল",
+  // billing v2
+  sendWhatsapp: "হোয়াটসঅ্যাপে পাঠান",
+  billSavedToast: "বিল হয়ে গেছে!",
+  stockInBtn: "স্টক জমা",
+  stockInTitle: "স্টক জমা (নতুন মাল এসেছে)",
+  addQty: "কত যোগ হবে",
+  stockAdded: "স্টক যোগ হয়েছে",
+  chooseImage: "পণ্যের ছবি",
+  noImage: "ছবি নেই",
+  allItems: "সব পণ্য",
+  outOfStockHint: "স্টক শেষ",
 };
 
 const en: typeof bn = {
@@ -311,7 +337,33 @@ const en: typeof bn = {
   logoutConfirm: "Logout?",
   settingsSaved: "Settings saved",
   appInfo: "About the app",
-  appVersion: "Version 1.0 • Bangla + English • GST & Non-GST",
+  appVersion: "Version 2.0 • Product images • Dues book • Dashboard",
+  // dues book (v2)
+  dues: "Dues Book",
+  duesTitle: "Dues Book",
+  collectPayment: "Collect payment",
+  collected: "Payment collected ✓",
+  settleAmount: "Amount received (₹)",
+  settleFull: "Full due",
+  settleHalf: "Half",
+  noDues: "No dues — everything is settled!",
+  dueBillsCount: "due bills",
+  newStockTotal: "New stock",
+  // dashboard v2
+  weekSales: "Last 7 days sales",
+  topItems: "Top selling (this month)",
+  monthBillCount: "Bills this month",
+  // billing v2
+  sendWhatsapp: "Send on WhatsApp",
+  billSavedToast: "Bill created!",
+  stockInBtn: "Stock in",
+  stockInTitle: "Stock in (new goods received)",
+  addQty: "Quantity to add",
+  stockAdded: "Stock updated",
+  chooseImage: "Product image",
+  noImage: "No image",
+  allItems: "All items",
+  outOfStockHint: "Out of stock",
 };
 
 export const translations = { bn, en };

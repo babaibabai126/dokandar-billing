@@ -64,14 +64,14 @@ export default function LoginPage() {
   }, [pw, router]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-gradient-to-b from-teal-50 to-slate-100">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-gradient-to-b from-rose-50 via-orange-50 to-amber-50">
       <div className="absolute top-4 right-4 flex items-center gap-1 bg-white rounded-full p-1 shadow-sm">
         {(["bn", "en"] as Lang[]).map((l) => (
           <button
             key={l}
             onClick={() => setLang(l)}
             className={`px-3 py-1 rounded-full text-sm font-semibold ${
-              lang === l ? "bg-teal-600 text-white" : "text-slate-500"
+              lang === l ? "bg-[#9e1b32] text-white" : "text-slate-500"
             }`}
           >
             {l === "bn" ? "বাংলা" : "English"}
@@ -81,7 +81,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-xs">
         <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-600 text-white flex items-center justify-center text-3xl font-bold shadow-lg">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#a91d35] to-[#7a1426] text-white flex items-center justify-center text-3xl font-bold shadow-lg shadow-rose-900/30">
             দ্ব
           </div>
           <h1 className="mt-3 text-2xl font-bold text-slate-800">{t("appName")}</h1>
@@ -118,7 +118,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShow((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-2.5 py-1.5"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-[#9e1b32] bg-rose-50 hover:bg-rose-100 rounded-lg px-2.5 py-1.5"
             >
               {show ? t("hidePassword") : t("showPassword")}
             </button>

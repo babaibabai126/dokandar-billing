@@ -65,6 +65,38 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
+    // sales of the last 7 days (IST day boundaries) for the mini chart
+    const shiftedNow = new Date(Date.now() + IST_OFFSET_MS);
+    const last7: { date: string; total: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const dayShifted = new Date(shiftedNow);
+      dayShifted.setUTCDate(dayShifted.getUTCDate() - i);
+      const dayStartLocal = new Date(
+        Date.UTC(dayShifted.getUTCFullYear(), dayShifted.getUTCMonth(), dayShifted.getUTCDate()) -
+          IST_OFFSET_MS
+      );
+      const nextStartLocal = new Date(dayStartLocal.getTime() + 24 * 60 * 60 * 1000);
+      const agg = await prisma.bill.aggregate({
+        where: { createdAt: { gte: dayStartLocal, lt: nextStartLocal } },
+        _sum: { total: true },
+      });
+      last7.push({
+        date: `${String(dayShifted.getUTCDate()).padStart(2, "0")}/${String(
+          dayShifted.getUTCMonth() + 1
+        ).padStart(2, "0")}`,
+        total: agg._sum.total ?? 0,
+      });
+    }
+
+    // top selling items this month (by sale amount)
+    const topItemsRaw = await prisma.billItem.groupBy({
+      by: ["nameBn", "nameEn"],
+      where: { bill: { createdAt: { gte: monthStart } } },
+      _sum: { lineTotal: true, qty: true },
+      orderBy: { _sum: { lineTotal: "desc" } },
+      take: 5,
+    });
+
     return NextResponse.json({
       ok: true,
       todaySales: todayAgg._sum.total ?? 0,
@@ -75,6 +107,13 @@ export async function GET(req: NextRequest) {
       lowStock,
       recent,
       todaySplit: split.map((s) => ({ method: s.paymentMethod, total: s._sum.total ?? 0 })),
+      last7,
+      topItems: topItemsRaw.map((t) => ({
+        nameBn: t.nameBn,
+        nameEn: t.nameEn,
+        total: t._sum.lineTotal ?? 0,
+        qty: t._sum.qty ?? 0,
+      })),
     });
   } catch (e) {
     console.error(e);

@@ -106,7 +106,7 @@ export default function SettingsPage() {
       {/* language */}
       <div className="card p-4">
         <p className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-          <Icon d={ICONS.globe} size={18} className="text-teal-600" /> {t("language")}
+          <Icon d={ICONS.globe} size={18} className="text-[#9e1b32]" /> {t("language")}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {(["bn", "en"] as Lang[]).map((l) => (
@@ -114,7 +114,7 @@ export default function SettingsPage() {
               key={l}
               onClick={() => setLang(l)}
               className={`py-3 rounded-xl font-bold text-sm border-2 ${
-                lang === l ? "border-teal-600 bg-teal-50 text-teal-700" : "border-slate-200 text-slate-500"
+                lang === l ? "border-[#9e1b32] bg-rose-50 text-[#9e1b32]" : "border-slate-200 text-slate-500"
               }`}
             >
               {l === "bn" ? "বাংলা (ডিফল্ট)" : "English"}
@@ -126,7 +126,7 @@ export default function SettingsPage() {
       {/* shop info */}
       <div className="card p-4 space-y-3">
         <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
-          <Icon d={ICONS.receipt} size={18} className="text-teal-600" /> {t("shopInfo")}
+          <Icon d={ICONS.receipt} size={18} className="text-[#9e1b32]" /> {t("shopInfo")}
         </p>
         {field("shopNameBn", t("shopNameBn"))}
         {field("shopNameEn", t("shopNameEn"))}
@@ -140,7 +140,7 @@ export default function SettingsPage() {
         <label className="flex items-start gap-3 pt-1">
           <input
             type="checkbox"
-            className="mt-1 w-5 h-5 accent-teal-600"
+            className="mt-1 w-5 h-5 accent-[#9e1b32]"
             checked={s.priceIncludesGst === "1"}
             onChange={(e) => setS({ ...s, priceIncludesGst: e.target.checked ? "1" : "0" })}
           />
@@ -150,7 +150,7 @@ export default function SettingsPage() {
           </span>
         </label>
 
-        {msg && <p className="text-sm font-semibold text-teal-600">{msg}</p>}
+        {msg && <p className="text-sm font-semibold text-[#9e1b32]">{msg}</p>}
         <button onClick={save} disabled={busy} className="btn-primary w-full py-3 text-sm">
           {busy ? t("loading") : t("save")}
         </button>
@@ -159,7 +159,7 @@ export default function SettingsPage() {
       {/* change password */}
       <div className="card p-4 space-y-3">
         <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
-          <Icon d={ICONS.gear} size={18} className="text-teal-600" /> {t("changePasswordTitle")}
+          <Icon d={ICONS.gear} size={18} className="text-[#9e1b32]" /> {t("changePasswordTitle")}
         </p>
         <input
           className="field"
@@ -188,13 +188,13 @@ export default function SettingsPage() {
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-500 select-none">
           <input
             type="checkbox"
-            className="w-4 h-4 accent-teal-600"
+            className="w-4 h-4 accent-[#9e1b32]"
             checked={showPw}
             onChange={(e) => setShowPw(e.target.checked)}
           />
           {showPw ? t("hidePassword") : t("showPassword")}
         </label>
-        {pwMsg && <p className="text-sm font-semibold text-teal-600">{pwMsg}</p>}
+        {pwMsg && <p className="text-sm font-semibold text-[#9e1b32]">{pwMsg}</p>}
         <button onClick={changePassword} className="btn-primary w-full py-3 text-sm">
           {t("save")}
         </button>

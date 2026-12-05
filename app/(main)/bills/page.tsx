@@ -68,7 +68,9 @@ export default function BillsPage() {
               setPage(1);
             }}
             className={`py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors ${
-              type === key ? "bg-teal-600 text-white shadow" : "text-slate-500 hover:bg-slate-50"
+              type === key
+                ? "bg-gradient-to-br from-[#a91d35] to-[#7a1426] text-white shadow-md shadow-rose-900/20"
+                : "text-slate-500 hover:bg-slate-50"
             }`}
           >
             {label}
@@ -113,7 +115,7 @@ export default function BillsPage() {
                   >
                     {b.type === "GST" ? t("gstBill") : t("nonGstBill")}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-teal-50 text-teal-600">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-50 text-amber-700">
                     {paymentLabel(b.paymentMethod, lang)}
                   </span>
                   {b.dueAmount > 0 && (
@@ -129,7 +131,7 @@ export default function BillsPage() {
               </div>
               <div className="text-right shrink-0">
                 <p className="font-bold text-slate-800">{money(b.total, lang)}</p>
-                <p className="text-[11px] font-semibold text-teal-600">{t("view")} →</p>
+                <p className="text-[11px] font-semibold text-[#9e1b32]">{t("view")} →</p>
               </div>
             </Link>
           ))}

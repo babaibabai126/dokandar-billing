@@ -26,6 +26,7 @@ export async function GET(req: NextRequest) {
 
     const where: Record<string, unknown> = {};
     if (type === "GST" || type === "NON_GST") where.type = type;
+    if (sp.get("due") === "1") where.dueAmount = { gt: 0 };
     if (q) {
       where.OR = [{ billNo: { contains: q } }, { customerName: { contains: q } }];
     }
