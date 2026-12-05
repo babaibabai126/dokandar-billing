@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 import type { Lang } from "@/lib/i18n";
@@ -12,7 +12,9 @@ export default function LoginPage() {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
-  const tried = useRef(false);
+  const [error, setError] = useState(false);
+  const pinRef = useRef("");   // source of truth — survives rapid taps
+  const busyRef = useRef(false);
 
   // already logged in? go home (replace keeps back-button sane)
   useEffect(() => {
@@ -21,38 +23,81 @@ export default function LoginPage() {
       .catch(() => {});
   }, [router]);
 
-  const submit = async (p: string) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin: p }),
-      });
-      if (res.ok) {
-        router.replace("/");
-        return;
-      }
-      setShake(true);
-      setTimeout(() => setShake(false), 450);
-      setPin("");
-    } finally {
-      setBusy(false);
-    }
+  const setBoth = (v: string) => {
+    pinRef.current = v;
+    setPin(v);
+    setError(false);
   };
 
-  const press = (d: string) => {
-    if (busy) return;
-    const next = (pin + d).slice(0, 4);
-    setPin(next);
-    if (next.length === 4 && !tried.current) {
-      tried.current = true;
-      submit(next).finally(() => {
-        tried.current = false;
-      });
-    }
+  const setBothWithoutClearingError = (v: string) => {
+    pinRef.current = v;
+    setPin(v);
   };
+
+  const submit = useCallback(
+    async (p: string) => {
+      if (busyRef.current || !/^\d{4}$/.test(p)) return;
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: p }),
+        });
+        if (res.ok) {
+          router.replace("/");
+          return;
+        }
+        setError(true);
+        setShake(true);
+        setTimeout(() => setShake(false), 450);
+        setBothWithoutClearingError("");
+      } catch {
+        setError(true);
+        setShake(true);
+        setTimeout(() => setShake(false), 450);
+        setBothWithoutClearingError("");
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [router]
+  );
+
+  const press = useCallback(
+    (d: string) => {
+      if (busyRef.current) return;
+      const next = (pinRef.current + d).slice(0, 4);
+      setBoth(next);
+      if (next.length === 4) {
+        void submit(next); // auto-submit on 4th tap
+      }
+    },
+    [submit]
+  );
+
+  const backspace = useCallback(() => {
+    if (busyRef.current) return;
+    setBoth(pinRef.current.slice(0, -1));
+  }, []);
+
+  const clearAll = useCallback(() => {
+    if (busyRef.current) return;
+    setBoth("");
+  }, []);
+
+  // physical keyboard support
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") backspace();
+      else if (e.key === "Enter") void submit(pinRef.current);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [press, backspace, submit]);
 
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "<"];
 
@@ -85,7 +130,7 @@ export default function LoginPage() {
           <h2 className="text-center font-semibold text-slate-700">{t("loginTitle")}</h2>
           <p className="text-center text-xs text-slate-400 mt-1 mb-4">{t("loginHint")}</p>
 
-          <div className="flex justify-center gap-3 mb-5" aria-label="pin">
+          <div className="flex justify-center gap-3 mb-4" aria-label="pin">
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
@@ -96,13 +141,21 @@ export default function LoginPage() {
             ))}
           </div>
 
+          <button
+            onClick={() => void submit(pinRef.current)}
+            disabled={pin.length !== 4 || busy}
+            className="btn-primary w-full py-3 text-sm mb-4"
+          >
+            {busy ? t("loading") : t("login")}
+          </button>
+
           <div className="grid grid-cols-3 gap-3">
             {keys.map((k) => (
               <button
                 key={k}
                 onClick={() => {
-                  if (k === "C") setPin("");
-                  else if (k === "<") setPin(pin.slice(0, -1));
+                  if (k === "C") clearAll();
+                  else if (k === "<") backspace();
                   else press(k);
                 }}
                 className="h-14 rounded-xl bg-slate-50 hover:bg-teal-50 active:bg-teal-100 text-xl font-semibold text-slate-700 transition-colors select-none"
@@ -112,8 +165,7 @@ export default function LoginPage() {
             ))}
           </div>
 
-          {busy && <p className="text-center text-teal-600 text-sm mt-4">{t("loading")}</p>}
-          {shake && (
+          {error && (
             <p className="text-center text-red-500 text-sm mt-4 font-medium">{t("wrongPin")}</p>
           )}
         </div>
