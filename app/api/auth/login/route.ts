@@ -16,8 +16,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "wrong_pin" }, { status: 401 });
     }
     const session = await createSession();
-    const res = NextResponse.json({ ok: true });
-    setSessionCookie(res, session.id);
+    // token is returned in the body AND set as cookie: if the browser drops
+    // cookies (embedded preview iframe), the app stores the token in
+    // localStorage and sends it via Authorization header instead.
+    const res = NextResponse.json({ ok: true, token: session.id });
+    setSessionCookie(res, session.id, req);
     return res;
   } catch (e) {
     console.error(e);

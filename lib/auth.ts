@@ -19,7 +19,16 @@ export async function createSession(): Promise<{ id: string; expiresAt: Date }> 
 }
 
 export async function getSessionFromReq(req: NextRequest): Promise<{ id: string } | null> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  // 1) Bearer token from Authorization header — this is what makes login work
+  //    inside embedded/iframe previews where browsers block cookies.
+  let token: string | undefined;
+  const auth = req.headers.get("authorization");
+  if (auth && auth.toLowerCase().startsWith("bearer ")) {
+    const t = auth.slice(7).trim();
+    if (t) token = t;
+  }
+  // 2) fall back to the session cookie (normal browser usage)
+  token = token || req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const row = await prisma.session.findUnique({ where: { id: token } });
   if (!row) return null;
@@ -30,10 +39,14 @@ export async function getSessionFromReq(req: NextRequest): Promise<{ id: string 
   return row;
 }
 
-export function setSessionCookie(res: NextResponse, token: string) {
+export function setSessionCookie(res: NextResponse, token: string, req?: NextRequest) {
+  // Over HTTPS (e.g. the hosted preview) use SameSite=None;Secure so the cookie
+  // can survive inside embedded iframes; plain http keeps SameSite=Lax.
+  const isHttps = req?.headers.get("x-forwarded-proto") === "https";
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps || undefined,
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });

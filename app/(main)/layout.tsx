@@ -19,7 +19,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       .then((r) => {
         if (!alive) return;
         if (r.ok) setState("ok");
-        else router.replace("/login");
+        else {
+          try {
+            localStorage.removeItem("bh_token");
+          } catch {}
+          router.replace("/login");
+        }
       })
       .catch(() => alive && router.replace("/login"));
     return () => {
@@ -30,6 +35,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const logout = async () => {
     if (!window.confirm(t("logoutConfirm"))) return;
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    try {
+      localStorage.removeItem("bh_token");
+    } catch {}
     router.replace("/login");
   };
 

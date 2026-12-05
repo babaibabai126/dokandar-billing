@@ -46,6 +46,15 @@ export default function LoginPage() {
           body: JSON.stringify({ pin: p }),
         });
         if (res.ok) {
+          // keep the session token in localStorage: cookies are blocked inside
+          // embedded preview iframes, so every API call sends this token as a
+          // Bearer header instead (the fetch patch in app/layout.tsx).
+          const data = await res.json().catch(() => null);
+          if (data?.token) {
+            try {
+              localStorage.setItem("bh_token", String(data.token));
+            } catch {}
+          }
           router.replace("/");
           return;
         }
